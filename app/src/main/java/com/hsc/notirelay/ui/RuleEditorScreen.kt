@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -134,6 +135,8 @@ fun RuleEditorScreen(initial: Rule, onClose: () -> Unit) {
                 "텔레그램 동작의 봇 토큰과 Chat ID를 채워 주세요."
             r.actions.any { it.type == ActionType.WEBHOOK && !it.url.startsWith("http") } ->
                 "웹훅 URL은 http:// 또는 https://로 시작해야 해요."
+            r.actions.any { it.type == ActionType.HARU && it.haruKey.isBlank() } ->
+                "하루정리 연동 키를 붙여 넣어 주세요. (하루정리 메뉴 → 외부 연동)"
             else -> null
         }
         if (error == null) {
@@ -315,6 +318,10 @@ fun RuleEditorScreen(initial: Rule, onClose: () -> Unit) {
                         actions.add(RuleAction(type = ActionType.TELEGRAM, botToken = settings.defaultBotToken, chatId = settings.defaultChatId))
                         showActionChooser = false
                     }
+                    ChooserRow(Icons.Default.TaskAlt, "하루정리로 보내기", "내용을 하루정리 할일로 추가") {
+                        actions.add(RuleAction(type = ActionType.HARU, haruKey = settings.defaultHaruKey))
+                        showActionChooser = false
+                    }
                     ChooserRow(Icons.Default.Language, "웹훅 전송", "원하는 서버로 HTTP POST 보내기") {
                         actions.add(RuleAction(type = ActionType.WEBHOOK))
                         showActionChooser = false
@@ -379,7 +386,11 @@ private fun ActionEditor(index: Int, action: RuleAction, onChange: (RuleAction) 
                 Text("$index", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             Text(
-                if (action.type == ActionType.TELEGRAM) "  텔레그램 전송" else "  웹훅 전송",
+                when (action.type) {
+                    ActionType.TELEGRAM -> "  텔레그램 전송"
+                    ActionType.WEBHOOK -> "  웹훅 전송"
+                    ActionType.HARU -> "  하루정리로 보내기"
+                },
                 fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onRemove) { Icon(Icons.Default.Close, "동작 삭제", tint = TextSub) }
@@ -402,6 +413,20 @@ private fun ActionEditor(index: Int, action: RuleAction, onChange: (RuleAction) 
                     label = { Text("헤더 (줄마다 Key: Value, 선택)") }, minLines = 1, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(action.template, { onChange(action.copy(template = it)) },
                     label = { Text("보낼 JSON 본문") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            }
+            ActionType.HARU -> {
+                OutlinedTextField(action.haruKey, { onChange(action.copy(haruKey = it.trim())) },
+                    label = { Text("하루정리 연동 키") }, placeholder = { Text("haru_...") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(action.template, { onChange(action.copy(template = it)) },
+                    label = { Text("할일 제목") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(action.noteTemplate, { onChange(action.copy(noteTemplate = it)) },
+                    label = { Text("할일 메모") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    Text("오늘 할일로 넣기", fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Switch(action.haruToday, { onChange(action.copy(haruToday = it)) },
+                        colors = SwitchDefaults.colors(checkedTrackColor = Brand))
+                }
             }
         }
         Text(

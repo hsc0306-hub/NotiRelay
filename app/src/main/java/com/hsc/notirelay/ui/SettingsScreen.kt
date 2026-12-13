@@ -62,6 +62,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.hsc.notirelay.data.Store
 import com.hsc.notirelay.engine.Sender
+import com.hsc.notirelay.model.ActionType
+import com.hsc.notirelay.model.NotiItem
+import com.hsc.notirelay.model.RuleAction
 import com.hsc.notirelay.service.NotiListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -90,6 +93,7 @@ fun SettingsScreen() {
     var batteryOn by remember { mutableStateOf(batteryIgnored(context)) }
     var token by remember { mutableStateOf(settings.defaultBotToken) }
     var chatId by remember { mutableStateOf(settings.defaultChatId) }
+    var haruKey by remember { mutableStateOf(settings.defaultHaruKey) }
     var chats by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
 
     LifecycleResumeEffect(Unit) {
@@ -183,6 +187,24 @@ fun SettingsScreen() {
                     }
                 }) { Text("테스트 메시지") }
             }
+        }
+
+        SettingsSection("하루정리 연동")
+        SoftCard {
+            Text("하루정리 메뉴 → 외부 연동 → '문자·알림으로 할일 받기'에서 만든 키를 붙여 넣으면, 새 '하루정리로 보내기' 동작에 자동으로 채워져요.",
+                color = TextSub, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(haruKey, { v -> haruKey = v.trim(); Store.updateSettings { it.copy(defaultHaruKey = haruKey) } },
+                label = { Text("연동 키") }, placeholder = { Text("haru_...") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = {
+                scope.launch {
+                    val test = RuleAction(type = ActionType.HARU, haruKey = haruKey)
+                    val sample = NotiItem(pkg = "test", appLabel = "알림릴레이", title = "연결 테스트", text = "알림릴레이 연결 테스트")
+                    val r = withContext(Dispatchers.IO) { Sender.send(test, sample, "테스트") }
+                    toast(if (r.ok) "하루정리 기본함에 테스트 할일을 넣었어요" else r.message)
+                }
+            }) { Text("테스트 할일 보내기") }
         }
 
         SettingsSection("데이터")

@@ -10,9 +10,19 @@ const val SMS_LABEL = "문자 메시지 (SMS 직접 수신)"
 
 enum class MatchMode { OR, AND }
 
-enum class ActionType { TELEGRAM, WEBHOOK }
+enum class ActionType { TELEGRAM, WEBHOOK, HARU }
 
 const val DEFAULT_TELEGRAM_TEMPLATE = "[{app}] {title}\n{text}"
+const val DEFAULT_HARU_TITLE = "{text}"
+const val DEFAULT_HARU_NOTE = "[{app}] {title}\n{time}"
+const val HARU_ENDPOINT = "https://asia-northeast3-haru-data.cloudfunctions.net/inbox"
+
+fun defaultTemplate(type: ActionType) = when (type) {
+    ActionType.TELEGRAM -> DEFAULT_TELEGRAM_TEMPLATE
+    ActionType.WEBHOOK -> DEFAULT_WEBHOOK_TEMPLATE
+    ActionType.HARU -> DEFAULT_HARU_TITLE
+}
+
 const val DEFAULT_WEBHOOK_TEMPLATE =
     "{\"app\":\"{app}\",\"package\":\"{package}\",\"title\":\"{title}\",\"text\":\"{text}\",\"time\":\"{time}\",\"rule\":\"{rule}\"}"
 
@@ -59,17 +69,23 @@ data class RuleAction(
     val url: String = "",
     /** "Key: Value" 형식, 줄마다 하나 */
     val headers: String = "",
-    val template: String = if (type == ActionType.TELEGRAM) DEFAULT_TELEGRAM_TEMPLATE else DEFAULT_WEBHOOK_TEMPLATE,
+    val template: String = defaultTemplate(type),
+    /** 하루정리: 연동 키, 메모 형식, 오늘 날짜로 넣을지 */
+    val haruKey: String = "",
+    val noteTemplate: String = DEFAULT_HARU_NOTE,
+    val haruToday: Boolean = false,
 ) {
     fun summary(): String = when (type) {
         ActionType.TELEGRAM -> "텔레그램 · ${chatId.ifBlank { "Chat ID 없음" }}"
         ActionType.WEBHOOK -> "웹훅 · ${url.removePrefix("https://").removePrefix("http://").take(32).ifBlank { "URL 없음" }}"
+        ActionType.HARU -> "하루정리 할일" + if (haruToday) " · 오늘" else " · 기본함"
     }
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("type", type.name)
         .put("botToken", botToken).put("chatId", chatId)
         .put("url", url).put("headers", headers).put("template", template)
+        .put("haruKey", haruKey).put("noteTemplate", noteTemplate).put("haruToday", haruToday)
 
     companion object {
         fun from(o: JSONObject): RuleAction {
@@ -81,9 +97,10 @@ data class RuleAction(
                 chatId = o.optString("chatId"),
                 url = o.optString("url"),
                 headers = o.optString("headers"),
-                template = o.optString("template").ifBlank {
-                    if (type == ActionType.TELEGRAM) DEFAULT_TELEGRAM_TEMPLATE else DEFAULT_WEBHOOK_TEMPLATE
-                },
+                template = o.optString("template").ifBlank { defaultTemplate(type) },
+                haruKey = o.optString("haruKey"),
+                noteTemplate = o.optString("noteTemplate", DEFAULT_HARU_NOTE),
+                haruToday = o.optBoolean("haruToday"),
             )
         }
     }
@@ -189,15 +206,18 @@ data class AppSettings(
     val paused: Boolean = false,
     val defaultBotToken: String = "",
     val defaultChatId: String = "",
+    val defaultHaruKey: String = "",
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("paused", paused).put("botToken", defaultBotToken).put("chatId", defaultChatId)
+        .put("haruKey", defaultHaruKey)
 
     companion object {
         fun from(o: JSONObject?) = if (o == null) AppSettings() else AppSettings(
             paused = o.optBoolean("paused"),
             defaultBotToken = o.optString("botToken"),
             defaultChatId = o.optString("chatId"),
+            defaultHaruKey = o.optString("haruKey"),
         )
     }
 }

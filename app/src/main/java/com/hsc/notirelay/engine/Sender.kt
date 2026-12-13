@@ -1,6 +1,7 @@
 package com.hsc.notirelay.engine
 
 import com.hsc.notirelay.model.ActionType
+import com.hsc.notirelay.model.HARU_ENDPOINT
 import com.hsc.notirelay.model.NotiItem
 import com.hsc.notirelay.model.RuleAction
 import kotlinx.coroutines.delay
@@ -32,6 +33,7 @@ object Sender {
                 val body = RuleEngine.render(action.template, n, ruleName, jsonEscape = true)
                 webhook(action.url, action.headers, body)
             }
+            ActionType.HARU -> haru(action, n, ruleName)
         }
     } catch (e: Exception) {
         Result(false, e.message ?: e.javaClass.simpleName)
@@ -58,6 +60,23 @@ object Sender {
         val (code, resp) = http(url.trim(), body, "application/json; charset=utf-8", headerMap)
         return if (code in 200..299) Result(true, "HTTP $code")
         else Result(false, "HTTP $code ${resp.take(200)}")
+    }
+
+    /** 하루정리 서버 함수(inbox)로 할일 보내기 */
+    fun haru(action: RuleAction, n: NotiItem, ruleName: String): Result {
+        if (action.haruKey.isBlank()) return Result(false, "하루정리 연동 키가 비어 있어요")
+        val title = RuleEngine.render(action.template, n, ruleName, jsonEscape = false).trim()
+            .ifBlank { n.title.ifBlank { n.appLabel } }
+        val body = JSONObject()
+            .put("key", action.haruKey.trim())
+            .put("title", title.take(300))
+            .put("note", RuleEngine.render(action.noteTemplate, n, ruleName, jsonEscape = false).take(5000))
+            .put("list", "inbox")
+            .put("src", "NotiRelay")
+        if (action.haruToday) body.put("date", "today")
+        val (code, resp) = http(HARU_ENDPOINT, body.toString(), "application/json; charset=utf-8", emptyMap())
+        return if (code in 200..299) Result(true, "하루정리에 추가됨")
+        else Result(false, "하루정리 오류 $code: " + runCatching { JSONObject(resp).optString("error") }.getOrDefault(resp).ifBlank { resp }.take(200))
     }
 
     /** 봇에게 최근 말을 건 대화방의 Chat ID 목록 (id to 이름) */

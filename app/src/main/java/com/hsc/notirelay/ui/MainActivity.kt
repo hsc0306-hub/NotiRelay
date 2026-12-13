@@ -32,6 +32,10 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.TaskAlt
+import com.hsc.notirelay.data.Store
+import com.hsc.notirelay.model.ActionType
+import com.hsc.notirelay.model.RuleAction
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -152,6 +156,10 @@ fun TemplateDialog(onDismiss: () -> Unit, onPick: (Rule) -> Unit) {
                 Text("직접 고르기", color = TextSub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp))
                 TemplateRow(Icons.Default.Sms, "문자를 수신할 때", "모든 문자(SMS)를 원문 그대로") {
                     onPick(Rule(name = "모든 문자", apps = listOf(AppRef(SMS_PKG, SMS_LABEL))))
+                }
+                TemplateRow(Icons.Default.TaskAlt, "문자를 하루정리 할일로", "받은 문자를 하루정리 기본함에 추가") {
+                    onPick(Rule(name = "문자 → 하루정리", apps = listOf(AppRef(SMS_PKG, SMS_LABEL)),
+                        actions = listOf(RuleAction(type = ActionType.HARU, haruKey = Store.settings.value.defaultHaruKey))))
                 }
                 TemplateRow(Icons.Default.Apps, "특정 앱에서 알림을 받을 때", "내가 설치한 앱의 알림") {
                     onPick(Rule(name = "앱 알림"))
