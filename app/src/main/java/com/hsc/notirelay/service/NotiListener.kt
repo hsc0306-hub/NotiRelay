@@ -25,14 +25,18 @@ class NotiListener : NotificationListenerService() {
     override fun onListenerConnected() {
         Store.init(applicationContext)
         Store.setConnected(true)
+        watcher?.stop()
+        watcher = NowPlayingWatcher(applicationContext, scope).also { it.start() }
     }
 
     override fun onListenerDisconnected() {
         Store.setConnected(false)
+        watcher?.stop(); watcher = null
         requestRebind(ComponentName(this, NotiListener::class.java))
     }
 
     override fun onDestroy() {
+        watcher?.stop(); watcher = null
         scope.cancel()
         super.onDestroy()
     }
@@ -72,6 +76,10 @@ class NotiListener : NotificationListenerService() {
 
     companion object {
         private const val DEDUP_MS = 30_000L
+
+        /** 지금 재생 중 감시기 (설정 화면에서 켜고 끌 때 바로 반영하려고 공개) */
+        @Volatile
+        var watcher: NowPlayingWatcher? = null
 
         fun appLabel(context: Context, pkg: String): String = try {
             val pm = context.packageManager

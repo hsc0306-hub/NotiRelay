@@ -91,6 +91,16 @@ object Sender {
         else Result(false, "하루정리 오류 $code: " + runCatching { JSONObject(resp).optString("error") }.getOrDefault(resp).ifBlank { resp }.take(200))
     }
 
+    /** 지금 재생 중인 노래를 하루정리로 보내기 */
+    fun nowPlaying(key: String, title: String, artist: String, app: String, playing: Boolean): Result = try {
+        val body = JSONObject().put("key", key.trim()).put("to", "np")
+            .put("title", title.take(120)).put("artist", artist.take(120)).put("app", app.take(60)).put("playing", playing)
+        val (code, resp) = http(HARU_ENDPOINT, body.toString(), "application/json; charset=utf-8", emptyMap())
+        if (code in 200..299) Result(true, "전송됨") else Result(false, "HTTP $code ${resp.take(200)}")
+    } catch (e: Exception) {
+        Result(false, e.message ?: e.javaClass.simpleName)
+    }
+
     /** 봇에게 최근 말을 건 대화방의 Chat ID 목록 (id to 이름) */
     fun telegramChats(token: String): List<Pair<String, String>> {
         val conn = URL("https://api.telegram.org/bot${token.trim()}/getUpdates").openConnection() as HttpURLConnection

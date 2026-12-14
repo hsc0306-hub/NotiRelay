@@ -205,6 +205,22 @@ fun SettingsScreen() {
                     toast(if (r.ok) "하루정리 기본함에 테스트 할일을 넣었어요" else r.message)
                 }
             }) { Text("테스트 할일 보내기") }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("지금 재생 중인 노래 보내기", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text("유튜브 뮤직·멜론 등에서 재생 중인 노래 제목과 가수가 하루정리 오늘 카드에 보여요",
+                        color = TextSub, fontSize = 13.sp)
+                }
+                Switch(settings.nowPlaying, { v ->
+                    if (v && haruKey.isBlank()) toast("연동 키를 먼저 넣어 주세요")
+                    else {
+                        Store.updateSettings { it.copy(nowPlaying = v) }
+                        NotiListener.watcher?.refresh()
+                        if (!v) scope.launch(Dispatchers.IO) { Sender.nowPlaying(haruKey, "", "", "", false) }
+                    }
+                }, colors = SwitchDefaults.colors(checkedTrackColor = Brand))
+            }
         }
 
         SettingsSection("데이터")

@@ -210,10 +210,12 @@ data class AppSettings(
     val defaultBotToken: String = "",
     val defaultChatId: String = "",
     val defaultHaruKey: String = "",
+    /** 지금 재생 중인 노래를 하루정리 오늘 카드에 표시 */
+    val nowPlaying: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("paused", paused).put("botToken", defaultBotToken).put("chatId", defaultChatId)
-        .put("haruKey", defaultHaruKey)
+        .put("haruKey", defaultHaruKey).put("nowPlaying", nowPlaying)
 
     companion object {
         fun from(o: JSONObject?) = if (o == null) AppSettings() else AppSettings(
@@ -221,6 +223,7 @@ data class AppSettings(
             defaultBotToken = o.optString("botToken"),
             defaultChatId = o.optString("chatId"),
             defaultHaruKey = o.optString("haruKey"),
+            nowPlaying = o.optBoolean("nowPlaying"),
         )
     }
 }
