@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -148,7 +149,8 @@ fun RuleEditorScreen(initial: Rule, onClose: () -> Unit) {
     fun test(a: RuleAction) {
         val sample = NotiItem(
             pkg = "test", appLabel = "알림릴레이", title = "테스트 알림",
-            text = "규칙 '${name.ifBlank { "새 규칙" }}'의 테스트 메시지입니다.",
+            text = if (a.type == ActionType.HARU && a.haruMoney) "[테스트] 1,000원 일시불 알림릴레이테스트 승인"
+            else "규칙 '${name.ifBlank { "새 규칙" }}'의 테스트 메시지입니다.",
         )
         scope.launch {
             val r = withContext(Dispatchers.IO) { Sender.send(a, sample, name) }
@@ -318,8 +320,12 @@ fun RuleEditorScreen(initial: Rule, onClose: () -> Unit) {
                         actions.add(RuleAction(type = ActionType.TELEGRAM, botToken = settings.defaultBotToken, chatId = settings.defaultChatId))
                         showActionChooser = false
                     }
-                    ChooserRow(Icons.Default.TaskAlt, "하루정리로 보내기", "내용을 하루정리 할일로 추가") {
+                    ChooserRow(Icons.Default.TaskAlt, "하루정리 할일로 보내기", "내용을 하루정리 할일로 추가") {
                         actions.add(RuleAction(type = ActionType.HARU, haruKey = settings.defaultHaruKey))
+                        showActionChooser = false
+                    }
+                    ChooserRow(Icons.Default.AccountBalanceWallet, "하루정리 가계부에 기록", "카드·은행 문자의 금액·가맹점을 가계부로") {
+                        actions.add(RuleAction(type = ActionType.HARU, haruKey = settings.defaultHaruKey, haruMoney = true))
                         showActionChooser = false
                     }
                     ChooserRow(Icons.Default.Language, "웹훅 전송", "원하는 서버로 HTTP POST 보내기") {
@@ -389,7 +395,7 @@ private fun ActionEditor(index: Int, action: RuleAction, onChange: (RuleAction) 
                 when (action.type) {
                     ActionType.TELEGRAM -> "  텔레그램 전송"
                     ActionType.WEBHOOK -> "  웹훅 전송"
-                    ActionType.HARU -> "  하루정리로 보내기"
+                    ActionType.HARU -> if (action.haruMoney) "  하루정리 가계부에 기록" else "  하루정리 할일로 보내기"
                 },
                 fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.weight(1f),
             )
@@ -418,6 +424,18 @@ private fun ActionEditor(index: Int, action: RuleAction, onChange: (RuleAction) 
                 OutlinedTextField(action.haruKey, { onChange(action.copy(haruKey = it.trim())) },
                     label = { Text("하루정리 연동 키") }, placeholder = { Text("haru_...") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !action.haruMoney, onClick = { onChange(action.copy(haruMoney = false)) },
+                        label = { Text("할일") },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Brand, selectedLabelColor = Color.White))
+                    FilterChip(selected = action.haruMoney, onClick = { onChange(action.copy(haruMoney = true)) },
+                        label = { Text("가계부") },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Brand, selectedLabelColor = Color.White))
+                }
+                if (action.haruMoney) {
+                    Text("문자에서 금액·가맹점·날짜를 읽어 지출(승인)이나 수입(입금)으로 기록해요. 승인 취소 문자가 오면 같은 기록을 지워요.",
+                        color = TextSub, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                } else {
                 OutlinedTextField(action.template, { onChange(action.copy(template = it)) },
                     label = { Text("할일 제목") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(action.noteTemplate, { onChange(action.copy(noteTemplate = it)) },
@@ -426,6 +444,7 @@ private fun ActionEditor(index: Int, action: RuleAction, onChange: (RuleAction) 
                     Text("오늘 할일로 넣기", fontSize = 15.sp, modifier = Modifier.weight(1f))
                     Switch(action.haruToday, { onChange(action.copy(haruToday = it)) },
                         colors = SwitchDefaults.colors(checkedTrackColor = Brand))
+                }
                 }
             }
         }

@@ -74,18 +74,20 @@ data class RuleAction(
     val haruKey: String = "",
     val noteTemplate: String = DEFAULT_HARU_NOTE,
     val haruToday: Boolean = false,
+    /** 하루정리에서 받을 곳: true면 가계부, false면 할일 */
+    val haruMoney: Boolean = false,
 ) {
     fun summary(): String = when (type) {
         ActionType.TELEGRAM -> "텔레그램 · ${chatId.ifBlank { "Chat ID 없음" }}"
         ActionType.WEBHOOK -> "웹훅 · ${url.removePrefix("https://").removePrefix("http://").take(32).ifBlank { "URL 없음" }}"
-        ActionType.HARU -> "하루정리 할일" + if (haruToday) " · 오늘" else " · 기본함"
+        ActionType.HARU -> if (haruMoney) "하루정리 가계부" else "하루정리 할일" + if (haruToday) " · 오늘" else " · 기본함"
     }
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("type", type.name)
         .put("botToken", botToken).put("chatId", chatId)
         .put("url", url).put("headers", headers).put("template", template)
-        .put("haruKey", haruKey).put("noteTemplate", noteTemplate).put("haruToday", haruToday)
+        .put("haruKey", haruKey).put("noteTemplate", noteTemplate).put("haruToday", haruToday).put("haruMoney", haruMoney)
 
     companion object {
         fun from(o: JSONObject): RuleAction {
@@ -101,6 +103,7 @@ data class RuleAction(
                 haruKey = o.optString("haruKey"),
                 noteTemplate = o.optString("noteTemplate", DEFAULT_HARU_NOTE),
                 haruToday = o.optBoolean("haruToday"),
+                haruMoney = o.optBoolean("haruMoney"),
             )
         }
     }

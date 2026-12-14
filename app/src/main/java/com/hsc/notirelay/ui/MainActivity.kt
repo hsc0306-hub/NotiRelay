@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import com.hsc.notirelay.data.Store
 import com.hsc.notirelay.model.ActionType
 import com.hsc.notirelay.model.RuleAction
@@ -156,6 +157,11 @@ fun TemplateDialog(onDismiss: () -> Unit, onPick: (Rule) -> Unit) {
                 Text("직접 고르기", color = TextSub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp))
                 TemplateRow(Icons.Default.Sms, "문자를 수신할 때", "모든 문자(SMS)를 원문 그대로") {
                     onPick(Rule(name = "모든 문자", apps = listOf(AppRef(SMS_PKG, SMS_LABEL))))
+                }
+                TemplateRow(Icons.Default.AccountBalanceWallet, "카드·은행 문자를 가계부로", "승인·입금·출금 문자를 하루정리 가계부에 기록") {
+                    onPick(Rule(name = "카드·은행 → 가계부", apps = listOf(AppRef(SMS_PKG, SMS_LABEL)),
+                        keywords = listOf("승인", "입금", "출금", "결제", "취소"), excludes = listOf("누적한도", "광고"),
+                        actions = listOf(RuleAction(type = ActionType.HARU, haruMoney = true, haruKey = Store.settings.value.defaultHaruKey))))
                 }
                 TemplateRow(Icons.Default.TaskAlt, "문자를 하루정리 할일로", "받은 문자를 하루정리 기본함에 추가") {
                     onPick(Rule(name = "문자 → 하루정리", apps = listOf(AppRef(SMS_PKG, SMS_LABEL)),

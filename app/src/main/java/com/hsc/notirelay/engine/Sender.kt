@@ -65,6 +65,18 @@ object Sender {
     /** 하루정리 서버 함수(inbox)로 할일 보내기 */
     fun haru(action: RuleAction, n: NotiItem, ruleName: String): Result {
         if (action.haruKey.isBlank()) return Result(false, "하루정리 연동 키가 비어 있어요")
+        if (action.haruMoney) {
+            val body = JSONObject()
+                .put("key", action.haruKey.trim())
+                .put("to", "money")
+                .put("text", n.text.take(2000))
+                .put("sender", n.title.take(60))
+                .put("src", "NotiRelay")
+            val (code, resp) = http(HARU_ENDPOINT, body.toString(), "application/json; charset=utf-8", emptyMap())
+            val json = runCatching { JSONObject(resp) }.getOrNull()
+            return if (code in 200..299) Result(true, json?.optString("summary")?.ifBlank { null } ?: "가계부에 기록됨")
+            else Result(false, "가계부 오류 $code: " + (json?.optString("error")?.ifBlank { null } ?: resp).take(200))
+        }
         val title = RuleEngine.render(action.template, n, ruleName, jsonEscape = false).trim()
             .ifBlank { n.title.ifBlank { n.appLabel } }
         val body = JSONObject()
