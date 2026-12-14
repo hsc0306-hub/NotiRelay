@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.hsc.notirelay.model.NotiItem
 import com.hsc.notirelay.model.SMS_PKG
 
 val Brand = Color(0xFF4A8FDB)
@@ -171,13 +172,47 @@ fun timeAgo(t: Long): String {
 
 fun minToText(m: Int) = "%02d:%02d".format(m / 60, m % 60)
 
-/** 알림 선택 화면의 분류 */
-enum class Category(val label: String, val words: List<String>) {
-    ALL("전체", emptyList()),
-    FINANCE("금융", listOf("승인", "입금", "출금", "결제", "이체", "잔액", "취소")),
-    OTP("인증번호", listOf("인증번호", "인증 번호", "OTP", "본인확인", "verification", "code")),
-    DELIVERY("택배/배송", listOf("배송", "택배", "도착", "배달", "출고"));
+/**
+ * 알림 선택 화면의 분류. 앱 패키지 이름(일부)이나 알림 글자로 나눈다.
+ * 한 알림이 여러 분류에 들어갈 수 있고(예: 쿠팡 배송 = 쇼핑 + 택배), 어디에도 안 맞으면 '기타'.
+ */
+enum class Category(val label: String, val pkgs: List<String> = emptyList(), val words: List<String> = emptyList()) {
+    ALL("전체"),
+    FINANCE("금융",
+        listOf("bank", "card", "pay", "kbstar", "shinhan", "hana", "wooricard", "nonghyup", "toss", "kakaobank", "samsungcard", "hyundaicard", "lottecard", "ibk", "kbank", "upbit", "stock", "kiwoom", "mirae"),
+        listOf("승인", "입금", "출금", "결제", "이체", "잔액", "카드", "송금")),
+    OTP("인증번호", emptyList(), listOf("인증번호", "인증 번호", "OTP", "본인확인", "verification", "보안코드", "확인코드")),
+    DELIVERY("택배/배송",
+        listOf("cjlogistics", "logen", "hanjin", "epost", "lotteglogis", "baemin", "yogiyo", "coupangeats"),
+        listOf("배송", "택배", "도착", "배달", "출고", "픽업")),
+    MESSENGER("메신저",
+        listOf("kakao.talk", "messaging", "mms", "line.android", "telegram", "whatsapp", "facebook.orca", "discord", SMS_PKG),
+        emptyList()),
+    WORK("업무",
+        listOf("gm", "outlook", "slack", "teams", "notion", "jandi", "dooray", "flow", "worksmobile", "zoom", "calendar", "email", "mail"),
+        listOf("회의", "결재", "보고", "미팅", "일정")),
+    SHOPPING("쇼핑",
+        listOf("coupang.mobile", "11st", "gmarket", "auction", "musinsa", "oliveyoung", "ssg", "kurly", "ably", "zigzag", "aliexpress", "temu", "daangn", "bunjang"),
+        listOf("할인", "쿠폰", "특가", "적립", "장바구니", "세일")),
+    MEDIA("음악/영상",
+        listOf("youtube", "music", "melon", "spotify", "genie", "dreamus", "bugs", "netflix", "tving", "wavve", "coupangplay", "disney", "podcast", "chzzk", "afreeca", "soop"),
+        emptyList()),
+    SNS("SNS",
+        listOf("instagram", "facebook.katana", "twitter", "threads", "band", "naver.cafe", "tiktok", "pinterest", "kakao.story", "everytime"),
+        emptyList()),
+    SYSTEM("시스템",
+        listOf("android.systemui", "com.android", "samsung.android", "google.android.gms", "settings", "battery", "packageinstaller", "vending"),
+        listOf("업데이트", "충전", "배터리", "저장 공간")),
+    ETC("기타");
 
-    fun matches(title: String, text: String): Boolean =
-        this == ALL || words.any { (title + " " + text).contains(it, ignoreCase = true) }
+    fun matches(n: NotiItem): Boolean = when (this) {
+        ALL -> true
+        ETC -> Category.entries.none { it != ALL && it != ETC && it.matches(n) }
+        else -> {
+            val p = n.pkg.lowercase()
+            val text = n.title + " " + n.text
+            pkgs.any { if (it == "gm") p == "com.google.android.gm" else p.contains(it) } ||
+                words.any { text.contains(it, ignoreCase = true) }
+        }
+    }
 }

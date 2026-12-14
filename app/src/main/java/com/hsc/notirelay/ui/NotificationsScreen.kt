@@ -80,8 +80,10 @@ fun NotificationsScreen(onCreateRule: (Rule) -> Unit, onAdd: () -> Unit) {
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(Category.entries) { c ->
-                        val count = notis.count { c.matches(it.title, it.text) }
+                    // 알림이 하나도 없는 분류는 숨김 (전체와 지금 고른 분류는 항상 보임)
+                    val shown = Category.entries.map { c -> c to notis.count { c.matches(it) } }
+                        .filter { (c, n) -> n > 0 || c == Category.ALL || c == cat }
+                    items(shown, key = { it.first.name }) { (c, count) ->
                         FilterChip(
                             selected = cat == c,
                             onClick = { cat = c },
@@ -98,7 +100,7 @@ fun NotificationsScreen(onCreateRule: (Rule) -> Unit, onAdd: () -> Unit) {
                 SearchField(query, { query = it })
 
                 val filtered = notis.filter { n ->
-                    cat.matches(n.title, n.text) && (query.isBlank() ||
+                    cat.matches(n) && (query.isBlank() ||
                         listOf(n.appLabel, n.title, n.text).any { it.contains(query, ignoreCase = true) })
                 }
                 LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
